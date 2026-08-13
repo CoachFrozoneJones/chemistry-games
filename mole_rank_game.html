@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mole Rank — Chemistry Ranking Game</title>
+<style>
+:root{
+  --bg:#07111f;--panel:#0e1c2e;--panel2:#13243a;--text:#f7fbff;--muted:#9fb2c8;
+  --accent:#50e3c2;--gold:#ffd166;--danger:#ff667a;--good:#72e06a;--line:#263c57;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  background:radial-gradient(circle at top,#13243a 0,#07111f 52%);color:var(--text);
+  min-height:100vh;
+}
+header{max-width:1100px;margin:auto;padding:26px 20px 12px;display:flex;gap:18px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,5vw,52px);letter-spacing:-1.5px}
+.subtitle{color:var(--muted);font-size:15px}
+.badge{padding:8px 12px;border:1px solid var(--line);background:#0b1727;border-radius:999px;color:var(--gold);font-weight:800}
+main{max-width:1100px;margin:auto;padding:12px 20px 50px}
+.topgrid{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}
+.card{background:rgba(14,28,46,.93);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 12px 40px #0005}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.stat{background:var(--panel2);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--muted)}
+.progress{height:11px;background:#07111f;border-radius:20px;overflow:hidden;margin-top:12px}
+.progress > div{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:.3s}
+.rankname{font-size:24px;font-weight:900;color:var(--gold)}
+.help{line-height:1.45;color:#dbe7f5}
+.help small{color:var(--muted)}
+.game{margin-top:16px}
+.prompt{font-weight:850;font-size:20px;margin-bottom:12px}
+.zone{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sample{
+  user-select:none;cursor:grab;min-height:170px;background:linear-gradient(180deg,#18304b,#10243a);
+  border:2px solid #294767;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;
+  transition:.15s;position:relative
+}
+.sample:hover{transform:translateY(-2px);border-color:#4b7da9}
+.sample.dragging{opacity:.45;transform:scale(.98)}
+.sample .num{font-size:clamp(24px,3vw,35px);font-weight:950;line-height:1}
+.sample .unit{color:var(--accent);font-weight:850;font-size:16px;margin-top:7px}
+.sample .chem{font-size:28px;font-weight:900;margin-top:18px}
+.sample .molar{font-size:12px;color:var(--muted)}
+.orderlabels{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 4px;color:var(--muted);font-size:12px;text-align:center}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{
+  border:0;border-radius:13px;padding:12px 18px;font-weight:900;font-size:15px;cursor:pointer;
+  background:var(--accent);color:#04110e
+}
+button.secondary{background:#203852;color:#eef7ff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.feedback{margin-top:14px;border-radius:16px;padding:0;overflow:hidden;max-height:0;transition:.28s;background:#0a1524}
+.feedback.show{padding:16px;max-height:420px;border:1px solid var(--line)}
+.feedback.good{border-color:#3c844b}.feedback.bad{border-color:#9b4050}
+.feedback h3{margin:0 0 8px}
+.explain{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.exp{background:#13243a;border-radius:10px;padding:9px;font-size:12px}
+.exp b{color:var(--gold)}
+.levels{margin-top:16px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.level{background:#0a1524;border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;font-size:11px;color:var(--muted)}
+.level.active{border-color:var(--gold);color:#fff;box-shadow:0 0 0 1px var(--gold) inset}
+.level.done{background:#12362f;color:#cffff2;border-color:#2c7868}
+.streak{color:var(--gold);font-weight:900}
+@media(max-width:800px){
+  .topgrid{grid-template-columns:1fr}.zone,.orderlabels{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}
+  .explain{grid-template-columns:1fr 1fr}.levels{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>⚗️ MOLE RANK</h1>
+    <div class="subtitle">Rank samples by amount of substance — least moles → greatest moles.</div>
+  </div>
+  <div class="badge" id="rankBadge">Rank: Mole Rookie</div>
+</header>
+
+<main>
+<div class="topgrid">
+  <section class="card">
+    <div class="rankname" id="rankName">Mole Rookie</div>
+    <div class="stats">
+      <div class="stat"><b id="score">0</b><span>POINTS</span></div>
+      <div class="stat"><b id="correct">0</b><span>CORRECT</span></div>
+      <div class="stat"><b id="streak">0</b><span>STREAK</span></div>
+      <div class="stat"><b id="accuracy">—</b><span>ACCURACY</span></div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+  </section>
+  <section class="card help">
+    <b>How to play</b><br>
+    Drag the four cards so the <b>smallest number of moles is on the left</b> and the largest is on the right.
+    <br><small>Mass → divide by molar mass. Particles → divide by 6.022 × 10²³. Moles → use directly.</small>
+  </section>
+</div>
+
+<section class="card game">
+  <div class="prompt" id="prompt">Drag into order: LEAST moles → GREATEST moles</div>
+  <div class="orderlabels"><span>① LEAST</span><span>②</span><span>③</span><span>④ GREATEST</span></div>
+  <div class="zone" id="zone"></div>
+  <div class="controls">
+    <button id="checkBtn">CHECK RANKING</button>
+    <button id="nextBtn" class="secondary" disabled>NEXT ROUND</button>
+    <button id="resetBtn" class="secondary">RESET GAME</button>
+  </div>
+  <div class="feedback" id="feedback"></div>
+</section>
+
+<div class="levels" id="levels"></div>
+</main>
+
+<script>
+const NA = 6.022e23;
+const substances = [
+ {f:"H₂O", mm:18.02},{f:"CO₂",mm:44.01},{f:"NaCl",mm:58.44},{f:"O₂",mm:32.00},
+ {f:"NH₃",mm:17.03},{f:"CH₄",mm:16.04},{f:"CaCO₃",mm:100.09},{f:"C₆H₁₂O₆",mm:180.16},
+ {f:"N₂",mm:28.02},{f:"MgO",mm:40.30},{f:"KCl",mm:74.55},{f:"Al₂O₃",mm:101.96}
+];
+const ranks=[
+ {name:"Mole Rookie",min:0},
+ {name:"Conversion Cadet",min:60},
+ {name:"Particle Pro",min:150},
+ {name:"Molar-Mass Master",min:280},
+ {name:"Avogadro Ace",min:450},
+ {name:"Mole Legend",min:700}
+];
+let score=0, correct=0, attempts=0, streak=0, roundLocked=false, current=[];
+
+function rankIndex(){
+ let idx=0; ranks.forEach((r,i)=>{if(score>=r.min) idx=i}); return idx;
+}
+function levelDifficulty(){
+ const i=rankIndex();
+ return [1,2,2,3,3,4][i];
+}
+function niceSci(x){
+ const e=Math.floor(Math.log10(Math.abs(x)));
+ const c=x/10**e;
+ return c.toFixed(c<2?2:1)+" × 10"+sup(e);
+}
+function sup(n){
+ const map={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+ return String(n).split("").map(x=>map[x]).join("");
+}
+function makeRound(){
+ roundLocked=false;
+ document.getElementById("checkBtn").disabled=false;
+ document.getElementById("nextBtn").disabled=true;
+ const fb=document.getElementById("feedback"); fb.className="feedback"; fb.innerHTML="";
+ const d=levelDifficulty();
+ let base=[];
+ while(base.length<4){
+   let n;
+   if(d===1) n=[0.25,0.5,1,1.5,2,2.5,3][Math.floor(Math.random()*7)];
+   else if(d===2) n=Math.round((0.1+Math.random()*3.9)*10)/10;
+   else if(d===3) n=Math.round((0.02+Math.random()*5.0)*100)/100;
+   else n=Math.round((0.005+Math.random()*7.5)*1000)/1000;
+   if(!base.some(x=>Math.abs(x-n)<0.025)) base.push(n);
+ }
+ const types=d===1?["moles","mass","particles"]:["moles","mass","particles"];
+ current=base.map((mol,i)=>{
+   const s=substances[Math.floor(Math.random()*substances.length)];
+   let type=types[Math.floor(Math.random()*types.length)];
+   if(i===0 && d>=2) type="particles";
+   if(i===1 && d>=2) type="mass";
+   let display, unit;
+   if(type==="moles"){
+      display = d>=3 ? mol.toFixed(3).replace(/0+$/,"").replace(/\.$/,"") : mol.toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+      unit="mol";
+   } else if(type==="mass"){
+      const g=mol*s.mm;
+      display = g<10?g.toFixed(2):g.toFixed(1);
+      unit="g";
+   } else {
+      const p=mol*NA;
+      display=niceSci(p);
+      unit="particles";
+   }
+   return {id:crypto.randomUUID(),mol,type,display,unit,s};
+ });
+ current.sort(()=>Math.random()-.5);
+ render();
+}
+function render(){
+ const z=document.getElementById("zone"); z.innerHTML="";
+ current.forEach((x)=>{
+  const el=document.createElement("div"); el.className="sample"; el.draggable=!roundLocked; el.dataset.id=x.id;
+  el.innerHTML=`<div><div class="num">${x.display}</div><div class="unit">${x.unit}</div></div>
+                <div><div class="chem">${x.s.f}</div><div class="molar">Molar mass: ${x.s.mm.toFixed(2)} g/mol</div></div>`;
+  el.addEventListener("dragstart",()=>el.classList.add("dragging"));
+  el.addEventListener("dragend",()=>{el.classList.remove("dragging");syncOrder()});
+  z.appendChild(el);
+ });
+ z.addEventListener("dragover",e=>{
+   e.preventDefault(); if(roundLocked)return;
+   const dragging=z.querySelector(".dragging"); if(!dragging)return;
+   const after=[...z.querySelectorAll(".sample:not(.dragging)")].reduce((closest,child)=>{
+     const box=child.getBoundingClientRect();
+     const offset=e.clientX-(box.left+box.width/2);
+     return offset<0 && offset>closest.offset ? {offset,element:child}:closest;
+   },{offset:Number.NEGATIVE_INFINITY}).element;
+   if(after==null)z.appendChild(dragging); else z.insertBefore(dragging,after);
+ });
+}
+function syncOrder(){
+ const ids=[...document.querySelectorAll(".sample")].map(x=>x.dataset.id);
+ current=ids.map(id=>current.find(x=>x.id===id));
+}
+function check(){
+ if(roundLocked)return; syncOrder(); attempts++;
+ const expected=[...current].sort((a,b)=>a.mol-b.mol);
+ const ok=current.every((x,i)=>x.id===expected[i].id);
+ const fb=document.getElementById("feedback");
+ roundLocked=true; document.getElementById("checkBtn").disabled=true; document.getElementById("nextBtn").disabled=false;
+ if(ok){
+   correct++; streak++;
+   const bonus=10 + Math.min(streak,10)*2 + rankIndex()*3;
+   score+=bonus;
+   fb.className="feedback show good";
+   fb.innerHTML=`<h3>✅ Correct! +${bonus} points</h3>
+   <div>You ranked all four samples correctly. <span class="streak">${streak} correct in a row!</span></div>
+   ${explanation(expected)}`;
+ }else{
+   streak=0;
+   score=Math.max(0,score-3);
+   fb.className="feedback show bad";
+   fb.innerHTML=`<h3>❌ Not quite — compare the mole amounts.</h3>
+   <div>Correct order: <b>${expected.map(x=>x.s.f).join(" → ")}</b></div>
+   ${explanation(expected)}`;
+ }
+ updateHUD();
+ [...document.querySelectorAll(".sample")].forEach(x=>x.draggable=false);
+}
+function explanation(arr){
+ return `<div class="explain">${arr.map(x=>{
+   let step="";
+   if(x.type==="mass") step=`${x.display} g ÷ ${x.s.mm.toFixed(2)} g/mol`;
+   else if(x.type==="particles") step=`${x.display} ÷ 6.022 × 10²³`;
+   else step=`given directly`;
+   return `<div class="exp"><b>${x.s.f}: ${x.mol.toFixed(3).replace(/0+$/,"").replace(/\.$/,"")} mol</b><br>${step}</div>`;
+ }).join("")}</div>`;
+}
+function updateHUD(){
+ document.getElementById("score").textContent=score;
+ document.getElementById("correct").textContent=correct;
+ document.getElementById("streak").textContent=streak;
+ document.getElementById("accuracy").textContent=attempts?Math.round(correct/attempts*100)+"%":"—";
+ const ri=rankIndex(), r=ranks[ri], next=ranks[Math.min(ri+1,ranks.length-1)];
+ document.getElementById("rankName").textContent=r.name;
+ document.getElementById("rankBadge").textContent="Rank: "+r.name;
+ let pct=ri===ranks.length-1?100:((score-r.min)/(next.min-r.min))*100;
+ document.getElementById("progressBar").style.width=Math.max(0,Math.min(100,pct))+"%";
+ document.getElementById("levels").innerHTML=ranks.map((x,i)=>`<div class="level ${i<ri?"done":i===ri?"active":""}">
+   <b>${i+1}. ${x.name}</b><br>${i===0?"Start":x.min+" pts"}
+ </div>`).join("");
+}
+document.getElementById("checkBtn").onclick=check;
+document.getElementById("nextBtn").onclick=makeRound;
+document.getElementById("resetBtn").onclick=()=>{score=correct=attempts=streak=0;updateHUD();makeRound()};
+updateHUD();makeRound();
+</script>
+</body>
+</html>
